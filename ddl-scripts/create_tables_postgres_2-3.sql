@@ -2,8 +2,8 @@
 
 CREATE TABLE IF NOT EXISTS event_journal_2(
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   seq_nr BIGINT NOT NULL,
   db_timestamp timestamp with time zone NOT NULL,
 
@@ -25,8 +25,8 @@ CREATE TABLE IF NOT EXISTS event_journal_2(
 
 CREATE TABLE IF NOT EXISTS event_journal_3(
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   seq_nr BIGINT NOT NULL,
   db_timestamp timestamp with time zone NOT NULL,
 
@@ -52,8 +52,8 @@ CREATE INDEX IF NOT EXISTS event_journal_3_slice_idx ON event_journal_3(slice, e
 
 CREATE TABLE IF NOT EXISTS snapshot_2(
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   seq_nr BIGINT NOT NULL,
   db_timestamp timestamp with time zone,
   write_timestamp BIGINT NOT NULL,
@@ -70,8 +70,8 @@ CREATE TABLE IF NOT EXISTS snapshot_2(
 
 CREATE TABLE IF NOT EXISTS snapshot_3(
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   seq_nr BIGINT NOT NULL,
   db_timestamp timestamp with time zone,
   write_timestamp BIGINT NOT NULL,
@@ -88,8 +88,8 @@ CREATE TABLE IF NOT EXISTS snapshot_3(
 
 CREATE TABLE IF NOT EXISTS durable_state_2 (
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   revision BIGINT NOT NULL,
   db_timestamp timestamp with time zone NOT NULL,
 
@@ -103,8 +103,8 @@ CREATE TABLE IF NOT EXISTS durable_state_2 (
 
 CREATE TABLE IF NOT EXISTS durable_state_3 (
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   revision BIGINT NOT NULL,
   db_timestamp timestamp with time zone NOT NULL,
 
