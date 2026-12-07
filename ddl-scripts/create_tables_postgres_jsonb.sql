@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS event_journal(
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   seq_nr BIGINT NOT NULL,
   db_timestamp timestamp with time zone NOT NULL,
 
@@ -26,8 +26,8 @@ CREATE INDEX IF NOT EXISTS event_journal_slice_idx ON event_journal(slice, entit
 
 CREATE TABLE IF NOT EXISTS snapshot(
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   seq_nr BIGINT NOT NULL,
   db_timestamp timestamp with time zone,
   write_timestamp BIGINT NOT NULL,
@@ -44,8 +44,8 @@ CREATE TABLE IF NOT EXISTS snapshot(
 
 CREATE TABLE IF NOT EXISTS durable_state (
   slice INT NOT NULL,
-  entity_type VARCHAR(255) NOT NULL,
-  persistence_id VARCHAR(255) NOT NULL,
+  entity_type VARCHAR(255) COLLATE "C" NOT NULL,
+  persistence_id VARCHAR(255) COLLATE "C" NOT NULL,
   revision BIGINT NOT NULL,
   db_timestamp timestamp with time zone NOT NULL,
 
