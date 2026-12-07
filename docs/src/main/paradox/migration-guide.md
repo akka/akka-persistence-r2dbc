@@ -1,5 +1,42 @@
 # Migration Guide
 
+## Upgrading from 1.4.2 or earlier
+
+### Schema and table names are quoted
+
+The configured schema and table names are now quoted in all queries, so that names with for example upper case letters,
+spaces, hyphens or reserved words can be used. This is a **potentially breaking change**. The database now uses the
+names exactly as configured, including their case.
+
+It applies to `akka.persistence.r2dbc.schema`, `journal.table`, `snapshot.table`, `state.table`,
+`journal.custom-table` and `state.custom-table`.
+
+Postgres and Yugabyte fold unquoted names to lower case. If a configured name contains upper case letters, for example
+`table = "EventJournal"`, the existing table is named `eventjournal` and will no longer be found. Change the
+configuration to use lower case, `table = "eventjournal"`.
+
+H2 folds unquoted names to **upper** case. **Existing H2 file databases are affected even with the default
+configuration**, because their tables are named `EVENT_JOURNAL`, `SNAPSHOT` and `DURABLE_STATE`. The tables are not
+found, and new empty tables are created with lower case names. To keep using the existing data, configure the names in
+upper case, including `schema` and custom tables if used:
+
+```
+akka.persistence.r2dbc {
+  journal.table = "EVENT_JOURNAL"
+  snapshot.table = "SNAPSHOT"
+  state.table = "DURABLE_STATE"
+}
+```
+
+In SQL that you write yourself, such as the H2 `additional-init` setting, unquoted references to the tables that H2 now
+creates with lower case names must be quoted, for example `alter table "event_journal" ...`.
+
+Also check that the configuration doesn't:
+
+* include the quotes, for example `table = "\"EventJournal\""`. Remove them.
+* include the schema in a table name, for example `table = "myschema.event_journal"`. Use the `schema` setting,
+  which applies to all tables.
+
 ## 1.3.17 to 1.3.18
 
 ### SQL Server support removed

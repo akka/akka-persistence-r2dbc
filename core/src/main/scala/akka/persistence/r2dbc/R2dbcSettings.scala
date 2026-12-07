@@ -16,6 +16,7 @@ import akka.persistence.r2dbc.internal.codec.QueryAdapter
 import akka.persistence.r2dbc.internal.codec.TagsCodec
 import akka.persistence.r2dbc.internal.codec.TimestampCodec
 import akka.persistence.r2dbc.internal.ConnectionFactorySettings
+import akka.persistence.r2dbc.internal.SqlIdentifiers
 import com.typesafe.config.Config
 
 import java.util.Locale
@@ -272,7 +273,7 @@ final class R2dbcSettings private (
     }.toVector
   }
 
-  private val _journalTableWithSchema: String = schema.map(_ + ".").getOrElse("") + journalTable
+  private val _journalTableWithSchema: String = quotedTableName(journalTable)
 
   /**
    * The journal table and schema name without data partition suffix.
@@ -285,9 +286,9 @@ final class R2dbcSettings private (
    * the table name is without suffix.
    */
   def journalTableWithSchema(slice: Int): String =
-    resolveTableName(_journalTableWithSchema, slice)
+    resolveTableName(journalTable, slice)
 
-  private val _snapshotsTableWithSchema: String = schema.map(_ + ".").getOrElse("") + snapshotsTable
+  private val _snapshotsTableWithSchema: String = quotedTableName(snapshotsTable)
 
   /**
    * The snapshot table and schema name without data partition suffix.
@@ -300,36 +301,40 @@ final class R2dbcSettings private (
    * the table name is without suffix.
    */
   def snapshotTableWithSchema(slice: Int): String =
-    resolveTableName(_snapshotsTableWithSchema, slice)
+    resolveTableName(snapshotsTable, slice)
 
-  private val _durableStateTableWithSchema: String = schema.map(_ + ".").getOrElse("") + durableStateTable
+  private val _durableStateTableWithSchema: String = quotedTableName(durableStateTable)
 
   /**
    * The durable state table and schema name without data partition suffix.
    */
   @deprecated("Use durableStateTableWithSchema(slice)", "1.2.2")
-  val durableStateTableWithSchema: String = schema.map(_ + ".").getOrElse("") + durableStateTable
+  val durableStateTableWithSchema: String = _durableStateTableWithSchema
 
   /**
    * The durable state table and schema name with data partition suffix for the given slice. When number-of-partitions
    * is 1 the table name is without suffix.
    */
   def durableStateTableWithSchema(slice: Int): String =
-    resolveTableName(_durableStateTableWithSchema, slice)
+    resolveTableName(durableStateTable, slice)
 
+  // the data partition suffix is part of the table name, and must therefore be added before quoting
   private def resolveTableName(table: String, slice: Int): String = {
     if (numberOfDataPartitions == 1)
-      table
+      quotedTableName(table)
     else
-      s"${table}_${dataPartition(slice)}"
+      quotedTableName(s"${table}_${dataPartition(slice)}")
   }
+
+  private def quotedTableName(table: String): String =
+    SqlIdentifiers.qualified(schema, table)
 
   /**
    * INTERNAL API
    */
   @InternalApi private[akka] val journalTableByEntityTypeWithSchema: Map[String, String] =
     _journalTableByEntityType.map { case (entityType, table) =>
-      entityType -> (schema.map(_ + ".").getOrElse("") + table)
+      entityType -> quotedTableName(table)
     }
 
   /**
@@ -355,7 +360,7 @@ final class R2dbcSettings private (
    */
   @InternalApi private[akka] val durableStateTableByEntityTypeWithSchema: Map[String, String] =
     _durableStateTableByEntityType.map { case (entityType, table) =>
-      entityType -> (schema.map(_ + ".").getOrElse("") + table)
+      entityType -> quotedTableName(table)
     }
 
   /**
@@ -400,7 +405,7 @@ final class R2dbcSettings private (
    * `custom-table` is configured for the entity type.
    */
   def getJournalTableWithSchema(entityType: String, slice: Int): String =
-    journalTableByEntityTypeWithSchema.get(entityType) match {
+    _journalTableByEntityType.get(entityType) match {
       case None        => journalTableWithSchema(slice)
       case Some(table) => resolveTableName(table, slice)
     }
@@ -428,7 +433,7 @@ final class R2dbcSettings private (
    * number-of-partitions is 1 the table name is without suffix.
    */
   def getDurableStateTableWithSchema(entityType: String, slice: Int): String =
-    durableStateTableByEntityTypeWithSchema.get(entityType) match {
+    _durableStateTableByEntityType.get(entityType) match {
       case None        => durableStateTableWithSchema(slice)
       case Some(table) => resolveTableName(table, slice)
     }

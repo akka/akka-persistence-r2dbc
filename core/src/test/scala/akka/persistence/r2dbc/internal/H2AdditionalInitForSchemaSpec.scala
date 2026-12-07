@@ -17,6 +17,19 @@ import org.scalatest.wordspec.AnyWordSpecLike
 
 object H2AdditionalInitForSchemaSpec {
 
+  // not an interpolated string, because of the quoted table name
+  private val additionalInitConf = ConfigFactory.parseString("""
+      // #additionalColumn
+      akka.persistence.r2dbc.connection-factory = ${akka.persistence.r2dbc.h2}
+      akka.persistence.r2dbc.connection-factory {
+        protocol = "mem"
+        database = "h2-test-db"
+        additional-init = "alter table \"durable_state\" add if not exists col1 varchar(256)"
+      }
+      // #additionalColumn
+
+      """)
+
   val conf = ConfigFactory
     .parseString(s"""
       akka.persistence.r2dbc.state {
@@ -24,18 +37,11 @@ object H2AdditionalInitForSchemaSpec {
            "CustomEntity" = ["${classOf[DurableStateStoreAdditionalColumnSpec.Column1].getName}"]
          }
       }
-      // #additionalColumn
-      akka.persistence.r2dbc.connection-factory = $${akka.persistence.r2dbc.h2}
-      akka.persistence.r2dbc.connection-factory {
-        protocol = "mem"
-        database = "h2-test-db"
-        additional-init = "alter table durable_state add if not exists col1 varchar(256)"
-      }
-      // #additionalColumn
 
       # when testing with number-of-databases > 1 we must override that for H2
       akka.persistence.r2dbc.data-partition.number-of-databases = 1
       """)
+    .withFallback(additionalInitConf)
     .withFallback(ConfigFactory.load())
     .resolve()
 
