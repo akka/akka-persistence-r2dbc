@@ -182,7 +182,8 @@ final class EventSourcedCleanup(systemProvider: ClassicActorSystemProvider, conf
    * Delete everything related to one single `persistenceId`. All events and snapshots are deleted.
    *
    * The snapshot is deleted before the events. When the returned `Future` fails, events can remain, and a query of the
-   * journal still finds them. Calling this method again deletes what is left.
+   * journal still finds them. Calling this method again deletes what is left. Until then, an entity started with this
+   * persistence id can recover to the wrong state from the remaining events.
    */
   def deleteAll(persistenceId: String, resetSequenceNumber: Boolean): Future[Done] = {
     for {
