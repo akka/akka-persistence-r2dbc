@@ -400,7 +400,7 @@ class EventSourcedCleanupSpec
 
       val p2 = spawn(Persister(pid))
       p2 ! Persister.GetState(stateProbe.ref)
-      // from replaying the events, the snapshot is deleted
+      // the snapshot is gone, so the state comes from replaying all events
       stateProbe.expectMessage("1|2|3-snap|4|5|6|7|8|9|10")
       p2 ! Persister.GetSeqNr(seqNrProbe.ref)
       seqNrProbe.expectMessage(10L)
@@ -414,6 +414,26 @@ class EventSourcedCleanupSpec
       stateProbe.expectMessage("")
       p3 ! Persister.GetSeqNr(seqNrProbe.ref)
       seqNrProbe.expectMessage(10L)
+    }
+
+    "stop at the first failed persistence id in deleteAll for a list" in {
+      val stateProbe = createTestProbe[String]()
+      val pidA = nextPid()
+      val pidB = nextPid()
+      persistEventsWithSnapshot(pidA)
+      persistEventsWithSnapshot(pidB)
+
+      val failingCleanup = new EventSourcedCleanup(system, "r2dbc-missing-journal-table.cleanup")
+      failingCleanup.deleteAll(Vector(pidA, pidB), resetSequenceNumber = false).failed.futureValue
+
+      // the snapshot step ran for pidA before its event step failed
+      snapshotRowCount(pidA) shouldBe 0L
+      // pidB was not processed, otherwise its snapshot would be deleted too
+      snapshotRowCount(pidB) shouldBe 1L
+
+      val p2 = spawn(Persister(pidB))
+      p2 ! Persister.GetState(stateProbe.ref)
+      stateProbe.expectMessage("1|2|3-snap|4|5|6|7|8|9|10")
     }
 
     "cleanup all before snapshot" in {
