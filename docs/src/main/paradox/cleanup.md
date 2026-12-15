@@ -30,8 +30,9 @@ not emit further events after that and typically stop itself if it receives more
 
 When running an operation with `EventSourcedCleanup` that deletes all events for a persistence id,
 the actor with that persistence id must not be running! If the actor is restarted it would in that
-case be recovered to the wrong state since the stored events have been deleted. Delete events before
-snapshot can still be used while the actor is running.
+case be recovered to the wrong state since the stored events have been deleted. If such an operation
+fails, run it again before the actor is started. Otherwise the actor can recover to the wrong state
+from the events that remain. Delete events before snapshot can still be used while the actor is running.
 
 @@@
 
