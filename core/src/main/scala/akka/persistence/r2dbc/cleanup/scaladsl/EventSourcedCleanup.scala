@@ -37,9 +37,10 @@ import akka.persistence.r2dbc.internal.R2dbcExecutorProvider
  * WARNING: reusing the same `persistenceId` after resetting the sequence number should be avoided, since it might be
  * confusing to reuse the same sequence number for new events.
  *
- * When a list of `persistenceIds` are given they are deleted sequentially in the order of the list. It's possible to
- * parallelize the deletes by running several cleanup operations at the same time operating on different sets of
- * `persistenceIds`.
+ * When a list of `persistenceIds` are given they are deleted sequentially in the order of the list. If the operation
+ * fails for one persistence id, the returned `Future` fails and the persistence ids after it in the list are not
+ * processed. The persistence ids before it are processed completely. It's possible to parallelize the deletes by
+ * running several cleanup operations at the same time operating on different sets of `persistenceIds`.
  */
 @ApiMayChange
 final class EventSourcedCleanup(systemProvider: ClassicActorSystemProvider, configPath: String) {
@@ -180,11 +181,15 @@ final class EventSourcedCleanup(systemProvider: ClassicActorSystemProvider, conf
 
   /**
    * Delete everything related to one single `persistenceId`. All events and snapshots are deleted.
+   *
+   * The snapshot is deleted before the events. When the returned `Future` fails, events can remain, and a query of the
+   * journal still finds them. Calling this method again deletes what is left. Until then, an entity started with this
+   * persistence id can recover to the wrong state from the remaining events.
    */
   def deleteAll(persistenceId: String, resetSequenceNumber: Boolean): Future[Done] = {
     for {
-      _ <- deleteAllEvents(persistenceId, resetSequenceNumber)
       _ <- deleteSnapshot(persistenceId)
+      _ <- deleteAllEvents(persistenceId, resetSequenceNumber)
     } yield Done
   }
 
