@@ -157,4 +157,6 @@ H2 runs in the JVM process, either using a database directly in memory or in a l
 
 The database for H2 is created on first connection. Additional database schema creation or changes can be applied using the setting `additional-init` setting.
 
+The configured schema and table names are quoted, so H2 creates the tables with those exact names. Quote them in your own SQL too, for example `alter table "event_journal" ...`. A configured schema is not created automatically.
+
 Note that it is not possible to share the file based database storage between processes, usage in an Akka cluster is not possible. For other usages where several processes may run at the same time (for example a CI server) it is important to make sure each new process will use a separate file not shared with other processes.

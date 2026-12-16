@@ -29,6 +29,19 @@ object H2JournalAdditionalInitForSchemaSpec {
       BindValue(insert.value)
   }
 
+  // not an interpolated string, because of the quoted table name
+  private val additionalInitConf = ConfigFactory.parseString("""
+      // #additionalColumnJournal
+      akka.persistence.r2dbc.connection-factory = ${akka.persistence.r2dbc.h2}
+      akka.persistence.r2dbc.connection-factory {
+        protocol = "mem"
+        database = "h2-journal-additional-init-db"
+        additional-init = "alter table \"event_journal\" add if not exists title varchar(256)"
+      }
+      // #additionalColumnJournal
+
+      """)
+
   val conf = ConfigFactory
     .parseString(s"""
       akka.loglevel = DEBUG
@@ -44,18 +57,11 @@ object H2JournalAdditionalInitForSchemaSpec {
            "CustomJournalEntity" = ["${classOf[TitleColumn].getName}"]
          }
       }
-      // #additionalColumnJournal
-      akka.persistence.r2dbc.connection-factory = $${akka.persistence.r2dbc.h2}
-      akka.persistence.r2dbc.connection-factory {
-        protocol = "mem"
-        database = "h2-journal-additional-init-db"
-        additional-init = "alter table event_journal add if not exists title varchar(256)"
-      }
-      // #additionalColumnJournal
 
       # when testing with number-of-databases > 1 we must override that for H2
       akka.persistence.r2dbc.data-partition.number-of-databases = 1
       """)
+    .withFallback(additionalInitConf)
     .withFallback(ConfigFactory.load())
     .resolve()
 }

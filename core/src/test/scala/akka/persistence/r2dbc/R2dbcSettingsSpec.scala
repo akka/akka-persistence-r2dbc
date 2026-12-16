@@ -28,14 +28,35 @@ class R2dbcSettingsSpec extends AnyWordSpec with TestSuite with Matchers {
           """)
         .withFallback(ConfigFactory.load("application-postgres.conf"))
       val settings = R2dbcSettings(config.getConfig("akka.persistence.r2dbc"))
-      settings.journalTableWithSchema(0) shouldBe "s1.event_journal"
-      settings.snapshotTableWithSchema(0) shouldBe "s1.snapshot"
-      settings.durableStateTableWithSchema(0) shouldBe "s1.durable_state"
+      settings.journalTableWithSchema(0) shouldBe """ "s1"."event_journal" """.trim
+      settings.snapshotTableWithSchema(0) shouldBe """ "s1"."snapshot" """.trim
+      settings.durableStateTableWithSchema(0) shouldBe """ "s1"."durable_state" """.trim
 
       // by default connection is configured with options
       val connectionFactorySettings = postgresConnectionFactorySettings(config)
       connectionFactorySettings shouldBe a[PostgresConnectionFactorySettings]
       connectionFactorySettings.urlOption should not be defined
+    }
+
+    "quote schema and table names" in {
+      val config = ConfigFactory
+        .parseString("""
+          akka.persistence.r2dbc {
+            schema = "My Schema"
+            journal.table = "Event\"Journal"
+            state.custom-table.CustomEntity = "order"
+            data-partition.number-of-partitions = 4
+          }
+          """)
+        .withFallback(ConfigFactory.load("application-postgres.conf"))
+      val settings = R2dbcSettings(config.getConfig("akka.persistence.r2dbc"))
+      // the data partition suffix is inside the quotes, and quotes in names are escaped
+      settings.journalTableWithSchema(256) shouldBe """ "My Schema"."Event""Journal_1" """.trim
+      settings.getDurableStateTableWithSchema("CustomEntity", 1023) shouldBe """ "My Schema"."order_3" """.trim
+      // the names without schema are not quoted
+      settings.schema shouldBe Some("My Schema")
+      settings.journalTable shouldBe "Event\"Journal"
+      settings.getDurableStateTable("CustomEntity") shouldBe "order"
     }
 
     "support custom journal table per entity type" in {
@@ -51,15 +72,17 @@ class R2dbcSettingsSpec extends AnyWordSpec with TestSuite with Matchers {
 
       settings.getJournalTable("CustomEntity") shouldBe "event_journal_custom"
       settings.getJournalTable("OtherEntity") shouldBe "event_journal"
-      settings.getJournalTableWithSchema("CustomEntity", slice = 0) shouldBe "s1.event_journal_custom"
-      settings.getJournalTableWithSchema("OtherEntity", slice = 0) shouldBe "s1.event_journal"
+      settings.getJournalTableWithSchema("CustomEntity", slice = 0) shouldBe """ "s1"."event_journal_custom" """.trim
+      settings.getJournalTableWithSchema("OtherEntity", slice = 0) shouldBe """ "s1"."event_journal" """.trim
 
       // entity types without a custom table share the default table's cached SQL (empty cache-key token)
       settings.journalTableCacheKey("CustomEntity") shouldBe "CustomEntity"
       settings.journalTableCacheKey("OtherEntity") shouldBe ""
 
       // both the default and the custom table are known (used for schema bootstrap and persistenceIds queries)
-      settings.allJournalTablesWithSchema.keySet shouldBe Set("s1.event_journal", "s1.event_journal_custom")
+      settings.allJournalTablesWithSchema.keySet shouldBe Set(
+        """ "s1"."event_journal" """.trim,
+        """ "s1"."event_journal_custom" """.trim)
     }
 
     "default to no custom journal tables" in {
@@ -67,7 +90,7 @@ class R2dbcSettingsSpec extends AnyWordSpec with TestSuite with Matchers {
       settings.getJournalTable("AnyEntity") shouldBe "event_journal"
       settings.journalTableCacheKey("AnyEntity") shouldBe ""
       settings.journalAdditionalColumnClasses shouldBe Map.empty
-      settings.allJournalTablesWithSchema.keySet shouldBe Set("event_journal")
+      settings.allJournalTablesWithSchema.keySet shouldBe Set(""" "event_journal" """.trim)
     }
 
     "support connection settings build from url" in {
@@ -185,33 +208,33 @@ class R2dbcSettingsSpec extends AnyWordSpec with TestSuite with Matchers {
         .withFallback(ConfigFactory.load("application-postgres.conf"))
       val settings = R2dbcSettings(config.getConfig("akka.persistence.r2dbc"))
 
-      settings.journalTableWithSchema(slice = 0) shouldBe "s1.event_journal_0"
-      settings.journalTableWithSchema(slice = 17) shouldBe "s1.event_journal_0"
-      settings.journalTableWithSchema(slice = 256) shouldBe "s1.event_journal_1"
-      settings.journalTableWithSchema(slice = 511) shouldBe "s1.event_journal_1"
-      settings.journalTableWithSchema(slice = 512) shouldBe "s1.event_journal_2"
-      settings.journalTableWithSchema(slice = 767) shouldBe "s1.event_journal_2"
-      settings.journalTableWithSchema(slice = 768) shouldBe "s1.event_journal_3"
-      settings.journalTableWithSchema(slice = 1023) shouldBe "s1.event_journal_3"
+      settings.journalTableWithSchema(slice = 0) shouldBe """ "s1"."event_journal_0" """.trim
+      settings.journalTableWithSchema(slice = 17) shouldBe """ "s1"."event_journal_0" """.trim
+      settings.journalTableWithSchema(slice = 256) shouldBe """ "s1"."event_journal_1" """.trim
+      settings.journalTableWithSchema(slice = 511) shouldBe """ "s1"."event_journal_1" """.trim
+      settings.journalTableWithSchema(slice = 512) shouldBe """ "s1"."event_journal_2" """.trim
+      settings.journalTableWithSchema(slice = 767) shouldBe """ "s1"."event_journal_2" """.trim
+      settings.journalTableWithSchema(slice = 768) shouldBe """ "s1"."event_journal_3" """.trim
+      settings.journalTableWithSchema(slice = 1023) shouldBe """ "s1"."event_journal_3" """.trim
 
-      settings.snapshotTableWithSchema(slice = 0) shouldBe "s1.snapshot_0"
-      settings.snapshotTableWithSchema(slice = 17) shouldBe "s1.snapshot_0"
-      settings.snapshotTableWithSchema(slice = 256) shouldBe "s1.snapshot_1"
-      settings.snapshotTableWithSchema(slice = 511) shouldBe "s1.snapshot_1"
-      settings.snapshotTableWithSchema(slice = 512) shouldBe "s1.snapshot_2"
-      settings.snapshotTableWithSchema(slice = 767) shouldBe "s1.snapshot_2"
-      settings.snapshotTableWithSchema(slice = 768) shouldBe "s1.snapshot_3"
-      settings.snapshotTableWithSchema(slice = 1023) shouldBe "s1.snapshot_3"
+      settings.snapshotTableWithSchema(slice = 0) shouldBe """ "s1"."snapshot_0" """.trim
+      settings.snapshotTableWithSchema(slice = 17) shouldBe """ "s1"."snapshot_0" """.trim
+      settings.snapshotTableWithSchema(slice = 256) shouldBe """ "s1"."snapshot_1" """.trim
+      settings.snapshotTableWithSchema(slice = 511) shouldBe """ "s1"."snapshot_1" """.trim
+      settings.snapshotTableWithSchema(slice = 512) shouldBe """ "s1"."snapshot_2" """.trim
+      settings.snapshotTableWithSchema(slice = 767) shouldBe """ "s1"."snapshot_2" """.trim
+      settings.snapshotTableWithSchema(slice = 768) shouldBe """ "s1"."snapshot_3" """.trim
+      settings.snapshotTableWithSchema(slice = 1023) shouldBe """ "s1"."snapshot_3" """.trim
 
-      settings.durableStateTableWithSchema(slice = 0) shouldBe "s1.durable_state_0"
-      settings.durableStateTableWithSchema(slice = 17) shouldBe "s1.durable_state_0"
-      settings.durableStateTableWithSchema(slice = 256) shouldBe "s1.durable_state_1"
-      settings.durableStateTableWithSchema(slice = 511) shouldBe "s1.durable_state_1"
-      settings.durableStateTableWithSchema(slice = 512) shouldBe "s1.durable_state_2"
-      settings.durableStateTableWithSchema(slice = 767) shouldBe "s1.durable_state_2"
-      settings.durableStateTableWithSchema(slice = 768) shouldBe "s1.durable_state_3"
-      settings.durableStateTableWithSchema(slice = 1023) shouldBe "s1.durable_state_3"
-      settings.getDurableStateTableWithSchema("TestEntity", slice = 511) shouldBe "s1.durable_state_1"
+      settings.durableStateTableWithSchema(slice = 0) shouldBe """ "s1"."durable_state_0" """.trim
+      settings.durableStateTableWithSchema(slice = 17) shouldBe """ "s1"."durable_state_0" """.trim
+      settings.durableStateTableWithSchema(slice = 256) shouldBe """ "s1"."durable_state_1" """.trim
+      settings.durableStateTableWithSchema(slice = 511) shouldBe """ "s1"."durable_state_1" """.trim
+      settings.durableStateTableWithSchema(slice = 512) shouldBe """ "s1"."durable_state_2" """.trim
+      settings.durableStateTableWithSchema(slice = 767) shouldBe """ "s1"."durable_state_2" """.trim
+      settings.durableStateTableWithSchema(slice = 768) shouldBe """ "s1"."durable_state_3" """.trim
+      settings.durableStateTableWithSchema(slice = 1023) shouldBe """ "s1"."durable_state_3" """.trim
+      settings.getDurableStateTableWithSchema("TestEntity", slice = 511) shouldBe """ "s1"."durable_state_1" """.trim
     }
 
     "verify slice range within same data partition" in {

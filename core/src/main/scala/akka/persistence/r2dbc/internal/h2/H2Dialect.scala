@@ -13,6 +13,7 @@ import akka.persistence.r2dbc.internal.DurableStateDao
 import akka.persistence.r2dbc.internal.JournalDao
 import akka.persistence.r2dbc.internal.QueryDao
 import akka.persistence.r2dbc.internal.SnapshotDao
+import akka.persistence.r2dbc.internal.SqlIdentifiers
 import akka.persistence.r2dbc.internal.Sql.InterpolationWithAdapter
 import com.typesafe.config.Config
 import io.r2dbc.h2.H2ConnectionConfiguration
@@ -116,55 +117,34 @@ private[r2dbc] object H2Dialect extends Dialect {
     }
     val schema = optionalConfString("schema")
     val numberOfDataPartitions = config.getInt("number-of-partitions")
-    val journalTable = config.getString("journal-table")
-    val journalTableWithSchema = schema.map(_ + ".").getOrElse("") + journalTable
-    val allJournalTablesWithSchema =
+
+    // table names without schema and quoting, with data partition suffix
+    def tableNames(configName: String): Vector[String] = {
+      val table = config.getString(configName)
       if (numberOfDataPartitions == 1)
-        Vector(journalTableWithSchema)
+        Vector(table)
       else
-        (0 until numberOfDataPartitions).map { dataPartition =>
-          s"${journalTableWithSchema}_$dataPartition"
-        }
-    val snapshotTable = config.getString("snapshot-table")
-    val snapshotTableWithSchema = schema.map(_ + ".").getOrElse("") + snapshotTable
-    val allSnapshotTablesWithSchema =
-      if (numberOfDataPartitions == 1)
-        Vector(snapshotTableWithSchema)
-      else
-        (0 until numberOfDataPartitions).map { dataPartition =>
-          s"${snapshotTableWithSchema}_$dataPartition"
-        }
-    val durableStateTable = config.getString("state-table")
-    val durableStateTableWithSchema = schema.map(_ + ".").getOrElse("") + durableStateTable
-    val allDurableStateTablesWithSchema =
-      if (numberOfDataPartitions == 1)
-        Vector(durableStateTableWithSchema)
-      else
-        (0 until numberOfDataPartitions).map { dataPartition =>
-          s"${durableStateTableWithSchema}_$dataPartition"
-        }
+        Vector.tabulate(numberOfDataPartitions)(dataPartition => s"${table}_$dataPartition")
+    }
+    val journalTables = tableNames("journal-table")
+    val snapshotTables = tableNames("snapshot-table")
+    val durableStateTables = tableNames("state-table")
+
+    def quoted(table: String): String = SqlIdentifiers.qualified(schema, table)
 
     implicit val queryAdapter: QueryAdapter = IdentityAdapter
 
     val sliceIndexes = if (createSliceIndexes) {
-      val journalSliceIndexes = allJournalTablesWithSchema.map { table =>
-        val sliceIndexWithSchema = table + "_slice_idx"
-        sql"""CREATE INDEX IF NOT EXISTS $sliceIndexWithSchema ON $table(slice, entity_type, db_timestamp, seq_nr)"""
+      def createSliceIndex(table: String, columns: String): String = {
+        val sliceIndexWithSchema = quoted(table + "_slice_idx")
+        sql"""CREATE INDEX IF NOT EXISTS $sliceIndexWithSchema ON ${quoted(table)}($columns)"""
       }
-      val snapshotSliceIndexes = allSnapshotTablesWithSchema.map { table =>
-        val sliceIndexWithSchema = table + "_slice_idx"
-        sql"""CREATE INDEX IF NOT EXISTS $sliceIndexWithSchema ON $table(slice, entity_type, db_timestamp)"""
-      }
-      val durableStateSliceIndexes = allDurableStateTablesWithSchema.map { table =>
-        val sliceIndexWithSchema = table + "_slice_idx"
-        sql"""CREATE INDEX IF NOT EXISTS $sliceIndexWithSchema ON $table(slice, entity_type, db_timestamp)"""
-      }
-      journalSliceIndexes ++
-      snapshotSliceIndexes ++
-      durableStateSliceIndexes
+      journalTables.map(createSliceIndex(_, "slice, entity_type, db_timestamp, seq_nr")) ++
+      snapshotTables.map(createSliceIndex(_, "slice, entity_type, db_timestamp")) ++
+      durableStateTables.map(createSliceIndex(_, "slice, entity_type, db_timestamp"))
     } else Seq.empty[String]
 
-    val createJournalTables = allJournalTablesWithSchema.map { table =>
+    val createJournalTables = journalTables.map(quoted).map { table =>
       sql"""CREATE TABLE IF NOT EXISTS $table (
         slice INT NOT NULL,
         entity_type VARCHAR(255) NOT NULL,
@@ -188,7 +168,7 @@ private[r2dbc] object H2Dialect extends Dialect {
         PRIMARY KEY(persistence_id, seq_nr)
       )"""
     }
-    val createSnapshotTables = allSnapshotTablesWithSchema.map { table =>
+    val createSnapshotTables = snapshotTables.map(quoted).map { table =>
       sql"""
         CREATE TABLE IF NOT EXISTS $table (
           slice INT NOT NULL,
@@ -208,7 +188,7 @@ private[r2dbc] object H2Dialect extends Dialect {
           PRIMARY KEY(persistence_id)
         )"""
     }
-    val createDurableStateTables = allDurableStateTablesWithSchema.map { table =>
+    val createDurableStateTables = durableStateTables.map(quoted).map { table =>
       sql"""
         CREATE TABLE IF NOT EXISTS $table (
           slice INT NOT NULL,
