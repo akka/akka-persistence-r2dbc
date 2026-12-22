@@ -56,7 +56,7 @@ object Dependencies {
     // Override for the transitive dependency from r2dbc-pool and r2dbc-postgresql (Reactor Core 3.5).
     // Keep aligned with the reactor-core version in the same Reactor BOM as reactorPool above.
     // https://github.com/reactor/reactor-core/releases
-    val reactorCore = "io.projectreactor" % "reactor-core" % "3.8.8"
+    val reactorCore = "io.projectreactor" % "reactor-core" % "3.8.9"
 
     // Netty requires all its modules to be on the same version. The modules below are only requested
     // transitively by reactor-netty, which lags behind netty releases), so each one has to be
