@@ -13,7 +13,7 @@ object Dependencies {
   val AkkaVersionInDocs = VersionNumber(AkkaVersion).numbers match { case Seq(major, minor, _*) => s"$major.$minor" }
   val AkkaPersistenceJdbcVersion = "5.6.0" // only in migration tool tests
   val AkkaProjectionVersionInDocs = "current"
-  val H2Version = "2.5.250"
+  val H2Version = "2.5.252"
   val R2dbcH2Version = "1.1.0.RELEASE"
 
   // Java Platform version for JavaDoc creation
