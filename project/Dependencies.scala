@@ -45,7 +45,7 @@ object Dependencies {
     // is outside the driver's tested range, but is kept to pick up Netty security fixes.
     // Reactor Netty 1.3.x is built on Netty 4.2, so NettyVersion below must be a 4.2.x release.
     // https://github.com/reactor/reactor-netty/releases
-    val reactorNettyCore = "io.projectreactor.netty" % "reactor-netty-core" % "1.3.8"
+    val reactorNettyCore = "io.projectreactor.netty" % "reactor-netty-core" % "1.3.9"
 
     // Override for the transitive dependency from r2dbc-pool 1.0.2 (which declares reactor-pool 1.0.8 on Reactor Core 3.5).
     // Keep aligned with the reactor-pool version in the Reactor BOM (io.projectreactor:reactor-bom) that pairs with
