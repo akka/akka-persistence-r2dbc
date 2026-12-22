@@ -63,7 +63,7 @@ object Dependencies {
     // overridden explicitly, or it stays behind on an unpatched version.
     // Must be on the same Netty minor version that reactorNettyCore is built on (4.2.x for Reactor Netty 1.3.x).
     // Note: netty-tcnative-* is versioned separately and is deliberately not listed here.
-    val NettyVersion = "4.2.20.Final"
+    val NettyVersion = "4.2.21.Final"
     val NettyModules = Seq(
       "netty-buffer",
       "netty-codec",
