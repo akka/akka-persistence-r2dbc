@@ -51,7 +51,7 @@ object Dependencies {
     // Keep aligned with the reactor-pool version in the Reactor BOM (io.projectreactor:reactor-bom) that pairs with
     // reactorNettyCore above (2025.0.8: reactor-core 3.8.8, reactor-netty 1.3.8, reactor-pool 1.2.8).
     // https://github.com/reactor/reactor-pool/releases
-    val reactorPool = "io.projectreactor.addons" % "reactor-pool" % "1.2.8"
+    val reactorPool = "io.projectreactor.addons" % "reactor-pool" % "1.2.9"
 
     // Override for the transitive dependency from r2dbc-pool and r2dbc-postgresql (Reactor Core 3.5).
     // Keep aligned with the reactor-core version in the same Reactor BOM as reactorPool above.
