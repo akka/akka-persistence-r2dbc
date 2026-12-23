@@ -13,7 +13,7 @@ object Dependencies {
   val AkkaVersionInDocs = VersionNumber(AkkaVersion).numbers match { case Seq(major, minor, _*) => s"$major.$minor" }
   val AkkaPersistenceJdbcVersion = "5.6.0" // only in migration tool tests
   val AkkaProjectionVersionInDocs = "current"
-  val H2Version = "2.5.250"
+  val H2Version = "2.5.252"
   val R2dbcH2Version = "1.1.0.RELEASE"
 
   // Java Platform version for JavaDoc creation
@@ -31,7 +31,7 @@ object Dependencies {
     val r2dbcPool = "io.r2dbc" % "r2dbc-pool" % "1.0.2.RELEASE" // ApacheV2
 
     // FIXME: when bumping, check if the overrides below (scram, reactor, netty) are still needed
-    val r2dbcPostgres = "org.postgresql" % "r2dbc-postgresql" % "1.1.2.RELEASE" // ApacheV2
+    val r2dbcPostgres = "org.postgresql" % "r2dbc-postgresql" % "1.1.3.RELEASE" // ApacheV2
 
     // Override for the transitive dependency from r2dbc-postgresql
     // https://github.com/ongres/scram/releases
@@ -102,7 +102,7 @@ object Dependencies {
     val akkaJackson = "com.typesafe.akka" %% "akka-serialization-jackson" % AkkaVersion % Test
 
     // Note: out of sync with r2dc-postgresql which depends on 42.7.2
-    val postgresql = "org.postgresql" % "postgresql" % "42.7.14" % Test // BSD-2-Clause
+    val postgresql = "org.postgresql" % "postgresql" % "42.7.15" % Test // BSD-2-Clause
 
     val logback = "ch.qos.logback" % "logback-classic" % "1.6.8" % Test // EPL 1.0 / LGPL 2.1
     val scalaTest = "org.scalatest" %% "scalatest" % "3.2.20" % Test // ApacheV2
