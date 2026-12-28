@@ -13,7 +13,7 @@ object Dependencies {
   val AkkaVersionInDocs = VersionNumber(AkkaVersion).numbers match { case Seq(major, minor, _*) => s"$major.$minor" }
   val AkkaPersistenceJdbcVersion = "5.6.0" // only in migration tool tests
   val AkkaProjectionVersionInDocs = "current"
-  val H2Version = "2.5.250"
+  val H2Version = "2.5.252"
   val R2dbcH2Version = "1.1.0.RELEASE"
 
   // Java Platform version for JavaDoc creation
@@ -31,7 +31,7 @@ object Dependencies {
     val r2dbcPool = "io.r2dbc" % "r2dbc-pool" % "1.0.2.RELEASE" // ApacheV2
 
     // FIXME: when bumping, check if the overrides below (scram, reactor, netty) are still needed
-    val r2dbcPostgres = "org.postgresql" % "r2dbc-postgresql" % "1.1.2.RELEASE" // ApacheV2
+    val r2dbcPostgres = "org.postgresql" % "r2dbc-postgresql" % "1.1.3.RELEASE" // ApacheV2
 
     // Override for the transitive dependency from r2dbc-postgresql
     // https://github.com/ongres/scram/releases
@@ -40,7 +40,7 @@ object Dependencies {
     // r2dbc-postgresql also depends directly on scram-common, so Maven would pick its older version
     val scramCommon = "com.ongres.scram" % "scram-common" % ScramVersion
 
-    // Override for the transitive dependency from r2dbc-postgresql. Version 1.1.2 declares Reactor Netty 1.1.22,
+    // Override for the transitive dependency from r2dbc-postgresql. Version 1.1.3 declares Reactor Netty 1.1.22,
     // Reactor Core 3.5.20 and Netty 4.1.x. Overriding to Reactor Netty 1.3.x (with Reactor Core 3.8.x and Netty 4.2.x)
     // is outside the driver's tested range, but is kept to pick up Netty security fixes.
     // Reactor Netty 1.3.x is built on Netty 4.2, so NettyVersion below must be a 4.2.x release.
@@ -83,10 +83,12 @@ object Dependencies {
       "netty-transport-classes-epoll",
       "netty-transport-native-epoll",
       "netty-transport-native-unix-common")
-    // Native jars that reactor-netty-core depends on with a classifier. Maven treats a classifier as a separate
-    // dependency, so the NettyModules overrides above don't apply to these.
-    val NettyClassifiedModules =
-      Seq("netty-resolver-dns-native-macos" -> "osx-x86_64", "netty-transport-native-epoll" -> "linux-x86_64")
+    // Native jars with a classifier. Maven treats a classifier as a separate dependency, so the NettyModules
+    // overrides above don't apply to these. reactor-netty-core doesn't include osx-aarch_64 (Apple Silicon).
+    val NettyClassifiedModules = Seq(
+      "netty-resolver-dns-native-macos" -> "osx-aarch_64",
+      "netty-resolver-dns-native-macos" -> "osx-x86_64",
+      "netty-transport-native-epoll" -> "linux-x86_64")
 
     val h2 = "com.h2database" % "h2" % H2Version % Provided // EPL 1.0
     val r2dbcH2 = "io.r2dbc" % "r2dbc-h2" % R2dbcH2Version % Provided // ApacheV2
@@ -102,7 +104,7 @@ object Dependencies {
     val akkaJackson = "com.typesafe.akka" %% "akka-serialization-jackson" % AkkaVersion % Test
 
     // Note: out of sync with r2dc-postgresql which depends on 42.7.2
-    val postgresql = "org.postgresql" % "postgresql" % "42.7.14" % Test // BSD-2-Clause
+    val postgresql = "org.postgresql" % "postgresql" % "42.7.15" % Test // BSD-2-Clause
 
     val logback = "ch.qos.logback" % "logback-classic" % "1.6.8" % Test // EPL 1.0 / LGPL 2.1
     val scalaTest = "org.scalatest" %% "scalatest" % "3.2.20" % Test // ApacheV2
