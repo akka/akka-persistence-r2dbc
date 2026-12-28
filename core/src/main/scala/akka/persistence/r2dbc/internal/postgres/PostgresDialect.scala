@@ -6,6 +6,7 @@ package akka.persistence.r2dbc.internal.postgres
 
 import java.time.{ Duration => JDuration }
 import java.util.Locale
+import java.util.function.{ Function => JFunction }
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.FiniteDuration
@@ -20,6 +21,7 @@ import akka.persistence.r2dbc.internal.JournalDao
 import akka.persistence.r2dbc.internal.QueryDao
 import akka.persistence.r2dbc.internal.SnapshotDao
 import com.typesafe.config.Config
+import io.netty.handler.ssl.SslContextBuilder
 import io.r2dbc.postgresql.PostgresqlConnectionFactoryProvider
 import io.r2dbc.postgresql.client.SSLMode
 import io.r2dbc.spi.ConnectionFactories
@@ -120,9 +122,21 @@ private[r2dbc] object PostgresDialect extends Dialect {
         builder.option(PostgresqlConnectionFactoryProvider.SSL_PASSWORD, settings.sslPassword)
     }
 
+    // Netty 4.2 checks the host name by default, but verify-ca must only verify the certificate chain
+    if (isVerifyCa(builder.build())) {
+      val customizer: JFunction[SslContextBuilder, SslContextBuilder] = _.endpointIdentificationAlgorithm(null)
+      builder.option(PostgresqlConnectionFactoryProvider.SSL_CONTEXT_BUILDER_CUSTOMIZER, customizer)
+    }
+
     val options = optionsProvider.buildOptions(builder, config)
     ConnectionFactories.get(options)
   }
+
+  // same precedence and spellings as the driver
+  private def isVerifyCa(options: ConnectionFactoryOptions): Boolean =
+    Option(options.getValue(PostgresqlConnectionFactoryProvider.SSL_MODE))
+      .orElse(Option(options.getValue(PostgresqlConnectionFactoryProvider.SSL_MODE_ALIAS)))
+      .exists(mode => SSLMode.fromValue(mode.toString) == SSLMode.VERIFY_CA)
 
   override def daoExecutionContext(settings: R2dbcSettings, system: ActorSystem[_]): ExecutionContext =
     system.executionContext
