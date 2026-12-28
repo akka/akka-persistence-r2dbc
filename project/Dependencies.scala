@@ -40,7 +40,7 @@ object Dependencies {
     // r2dbc-postgresql also depends directly on scram-common, so Maven would pick its older version
     val scramCommon = "com.ongres.scram" % "scram-common" % ScramVersion
 
-    // Override for the transitive dependency from r2dbc-postgresql. Version 1.1.2 declares Reactor Netty 1.1.22,
+    // Override for the transitive dependency from r2dbc-postgresql. Version 1.1.3 declares Reactor Netty 1.1.22,
     // Reactor Core 3.5.20 and Netty 4.1.x. Overriding to Reactor Netty 1.3.x (with Reactor Core 3.8.x and Netty 4.2.x)
     // is outside the driver's tested range, but is kept to pick up Netty security fixes.
     // Reactor Netty 1.3.x is built on Netty 4.2, so NettyVersion below must be a 4.2.x release.
@@ -83,10 +83,12 @@ object Dependencies {
       "netty-transport-classes-epoll",
       "netty-transport-native-epoll",
       "netty-transport-native-unix-common")
-    // Native jars that reactor-netty-core depends on with a classifier. Maven treats a classifier as a separate
-    // dependency, so the NettyModules overrides above don't apply to these.
-    val NettyClassifiedModules =
-      Seq("netty-resolver-dns-native-macos" -> "osx-x86_64", "netty-transport-native-epoll" -> "linux-x86_64")
+    // Native jars with a classifier. Maven treats a classifier as a separate dependency, so the NettyModules
+    // overrides above don't apply to these. reactor-netty-core doesn't include osx-aarch_64 (Apple Silicon).
+    val NettyClassifiedModules = Seq(
+      "netty-resolver-dns-native-macos" -> "osx-aarch_64",
+      "netty-resolver-dns-native-macos" -> "osx-x86_64",
+      "netty-transport-native-epoll" -> "linux-x86_64")
 
     val h2 = "com.h2database" % "h2" % H2Version % Provided // EPL 1.0
     val r2dbcH2 = "io.r2dbc" % "r2dbc-h2" % R2dbcH2Version % Provided // ApacheV2
