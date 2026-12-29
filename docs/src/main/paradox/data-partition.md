@@ -117,7 +117,7 @@ CREATE TABLE event_journal_0 AS (SELECT * FROM event_journal WHERE slice BETWEEN
 CREATE TABLE event_journal_1 AS (SELECT * FROM event_journal WHERE slice BETWEEN 128 AND 255);
 ```
 
-Remember to also @ref[create the slice index](#schema).
+`CREATE TABLE ... AS SELECT` creates the table without constraints, so remember to also add the primary key and @ref[create the slice index](#schema).
 
 Alternatively, @ref[create the tables](#schema) first and insert the data with SQL such as:
 ```sql
